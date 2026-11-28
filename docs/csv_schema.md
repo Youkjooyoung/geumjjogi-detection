@@ -1,6 +1,6 @@
 # 단계별 CSV 스키마
 
-> **10.30 팀 합의로 확정, 11.10 기획서·기술서(11.04) 기준으로 개정, 같은 날 기술서 11.1(11.10) 반영, 1단계를 진입 순간 판정으로 개정(11.10).** 파트 사이의 경계이므로 컬럼을 바꾸면 이 문서를 먼저 고치고 팀에 공유한다.
+> **10.30 확정, 11.10 기획서·기술서(11.04) 기준으로 개정, 같은 날 기술서 11.1(11.10) 반영, 1단계를 진입 순간 판정으로 개정(11.10).** 파트 사이의 경계이므로 컬럼을 바꾸면 이 문서를 먼저 고친다.
 
 ## 공통 규칙
 
@@ -11,7 +11,7 @@
 - 미터 좌표(site에 실측값이 있을 때만, 없으면 빈 칸): 원점 = 횡단보도 **좌상** 모서리, x축 = 좌상→우상(`width_m` 변), y축 = 좌상→좌하(`length_m` 변). 모서리 순서는 `configs/site_example.yaml`.
 - 판정 값은 코드에서 `yield` / `no_yield`를 쓴다. 문서에서는 미양보 = 위반 의심으로 부른다(README 용어 대응표).
 
-## 1. tracks — `outputs/tracks/<video>.csv` (김민영, `tracking.track`)
+## 1. tracks — `outputs/tracks/<video>.csv` (`tracking.track`)
 
 한 행 = 한 프레임의 객체 1개. 운전자로 판단한 pedestrian은 이미 빠져 있다.
 
@@ -26,7 +26,7 @@
 | `x1, y1, x2, y2` | 박스 (픽셀) |
 | `bx_m, by_m` | 박스 하단 중심점의 미터 좌표. 실측값(`crosswalk.width_m`·`length_m`)이 없으면 비움 |
 
-## 2. events — `outputs/events/<video>.csv` (김민영, `tracking.events`)
+## 2. events — `outputs/events/<video>.csv` (`tracking.events`)
 
 한 행 = 우회전 이벤트 1건 (vehicle·motorcycle만).
 
@@ -38,7 +38,7 @@
 | `t_stopline_s` | 정지선(없으면 진입 쪽 횡단보도 앞 기준선)을 통과한 시각. 궤적 전체에서 찾는다 (2단계) |
 | `link_track_id` | 끊긴 트랙을 이어 본 이벤트(`link_gap_s`·`link_dist_box`·`merge_size_min`)의 앞 트랙 id. 진입로를 지난 쪽이 이 트랙이고 `track_id`는 출구에 들어간 쪽. features는 두 트랙 경로를 합쳐 횡단보도 진입을 본다. 이어 보지 않은 이벤트는 비움 |
 
-## 3. signal — `outputs/signal/<video>.csv` (김민영, `traffic_light.color`)
+## 3. signal — `outputs/signal/<video>.csv` (`traffic_light.color`)
 
 한 행 = 신호 상태가 바뀐 구간 1개 (영상 전체의 빨간불 시간표).
 
@@ -48,7 +48,7 @@
 | `t_start_s`, `t_end_s` | 구간 시작·끝 |
 | `state` | `red` / `not_red` / `unknown` |
 
-## 4. features — `outputs/features/<video>.csv` (김민영, `features.build`)
+## 4. features — `outputs/features/<video>.csv` (`features.build`)
 
 events의 컬럼 전부 + 아래 컬럼. MVP에서는 시계열을 요약값으로만 넣는다.
 
@@ -62,7 +62,7 @@ events의 컬럼 전부 + 아래 컬럼. MVP에서는 시계열을 요약값으�
 | `stop_level` | - | 2단계 정지 위치 (`strict` 엄격 구간에서 정지 / `minor` 보통 구간에서만 정지 / `none` 정지 없음). 정지 = 구간 안에서 차 앞 끝이 1초 동안 max(`stop_move_min_px`, 박스 높이 × `stop_move_ratio`) 이하 이동(기술서 2.3). 판정할 수 없으면 비우고 사유를 `stop_note`에 적음 |
 | `stop_note` | - | `stop_level`이 빈 이유: `stopline_hidden`(`t_stopline_s`가 없음, 구간에서 검출이 빠짐), `zone_unseen`(앞 끝이 처음 잡힐 때 이미 정지 구간 안이고 정지도 없음). 판정했으면 비움 |
 
-## 5. judged — `outputs/judged/<video>.csv` (육주영, `rules.rule`)
+## 5. judged — `outputs/judged/<video>.csv` (`rules.rule`)
 
 features의 컬럼 전부 + 이벤트 로그 필드(기술서 3.3).
 

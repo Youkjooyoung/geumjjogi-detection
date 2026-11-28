@@ -1,4 +1,3 @@
-# 담당: 김민영
 """features/build.py 테스트 (가짜 트랙, 실제 영상 없이). 실행: python -m unittest discover -s tests -t . -v
 화면 10 px = 1 m(진입 속도용 미터 좌표에만 씀). 사람 박스 높이 30 px. 출구(0~100 px), near(200~300 px), diag(400~500 px). 차량은 y=50에서 프레임마다 10 px(10 m/s) 왼쪽으로 간다:
 near 진입 frame 5, 출구 진입 frame 25 (t_enter_s 2.5). diag에는 들어가지 않는다."""

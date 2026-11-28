@@ -1,4 +1,3 @@
-# 담당: 육주영
 """eval/blur_video.py 테스트 (검출만 가짜로 대체, 실제 영상 없이). 실행: python -m unittest discover -s tests -t . -v"""
 import tempfile
 import unittest

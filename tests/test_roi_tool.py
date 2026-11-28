@@ -1,4 +1,3 @@
-# 담당: 김민영
 """tracking/roi_tool.py 화면·단계 진행 테스트 (합성 그림, 실제 영상·창 없이). 실행: python -m unittest discover -s tests -t . -v"""
 import unittest
 from unittest.mock import patch

@@ -1,4 +1,3 @@
-# 담당: 육주영
 """eval/overlay.py 그리기 단계 테스트 (모델·실제 영상 없이). 실행: python -m unittest discover -s tests -t . -v"""
 import tempfile
 import unittest

@@ -1,4 +1,3 @@
-# 담당: 김민영
 """이벤트마다 속도·거리·횡단보도 위 보행자 특징을 계산한다.
 1단계는 경로상 각 횡단보도(crosswalk = exit, other_crosswalks_px)에 차량이 진입하는 순간만 본다:
 그 위 보행자 수의 합(peds_at_entry), 보행자가 있던 횡단보도 이름(no_yield_at),

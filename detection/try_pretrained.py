@@ -1,4 +1,3 @@
-# 담당: 장범수
 """사전학습 YOLO를 촬영 영상에 그대로 적용해 본다.
 
 입력: 원본 영상(--video), configs/detect.yaml

@@ -2,7 +2,7 @@
 
 교차로 영상에서 우회전 차량·오토바이가 우회전 경로가 지나는 횡단보도의 보행자에게 **양보했는지**(1단계), 적색 신호에서 정지선에 **일시정지했는지**(2단계) 자동으로 판정하고, 교차로·시간대별 위반율을 95% 신뢰구간과 함께 보여 주는 영상 분석 프로젝트입니다. 현장 적발용이 아니라 단속 위치·시간의 우선순위를 정하는 통계 도구입니다.
 
-- 팀: 금쪽같은 우리 사이 (장범수 · 김민영 · 육주영)
+- 출발: 3인 팀 프로젝트에서 출발한 개인 고도화 레포입니다.
 - 기간: 2026.10.26 ~ 2026.11.27 · MVP 11.18
 - 방식: YOLO 검출 → ByteTrack 추적 → homography(미터 좌표) → 우회전 이벤트 추출 → 규칙 판정(양보 / 미양보, 일시정지 / 미정지) → 위반율 집계 → Streamlit 대시보드
 
@@ -11,7 +11,7 @@
 ## 설치
 
 ```bash
-git clone https://github.com/Jbs1214/geumjjogi-detection.git
+git clone https://github.com/Youkjooyoung/geumjjogi-detection.git
 cd geumjjogi-detection
 
 conda env create -f environment.yml     # Python 3.11 + torch(cu118) + requirements.txt
@@ -19,8 +19,8 @@ conda activate geumjjogi-detection
 python check_env.py                     # 모두 [OK]면 성공
 ```
 
-- 검출 가중치 `det_yolo26s_v2_261119.pt`는 `docs/weights.md`의 Drive 링크(팀 공유 폴더 `데이터/모델`)에서 받아 레포의 `weights/`에 둡니다(`configs/detect.yaml`의 `model`, 기록은 `docs/weights.md`). 블러용 `yolo26s.pt`는 처음 실행할 때 자동으로 받습니다.
-- 다른 사람이 `environment.yml`·`requirements.txt`를 바꾼 뒤에는 `conda env update -f environment.yml --prune`으로 맞춥니다.
+- 검출 가중치 `det_yolo26s_v2_261119.pt`는 `docs/weights.md`의 Drive 링크에서 받아 레포의 `weights/`에 둡니다(`configs/detect.yaml`의 `model`, 기록은 `docs/weights.md`). 블러용 `yolo26s.pt`는 처음 실행할 때 자동으로 받습니다.
+- `environment.yml`·`requirements.txt`를 바꾼 뒤에는 `conda env update -f environment.yml --prune`으로 맞춥니다.
 - 학원 서버(L40S 46GB)도 cu118 빌드를 그대로 씁니다. 서버에서 `import cv2`가 `libGL.so.1` 오류를 내면 `opencv-python`을 지우고 같은 버전의 `opencv-python-headless`를 설치합니다.
 
 **`conda env create`가 `This program is blocked by group policy`로 실패할 때 (학원 PC)**
@@ -37,7 +37,7 @@ python check_env.py
 
 ## 실행 순서
 
-원본 영상은 레포 밖(T5 SSD 등)에 두고 `--video`로 경로를 넘깁니다. 단계마다 결과 CSV가 `outputs/`에 남고 다음 단계가 읽습니다.
+원본 영상은 레포 밖 폴더에 두고 `--video`로 경로를 넘깁니다. 단계마다 결과 CSV가 `outputs/`에 남고 다음 단계가 읽습니다.
 
 ```bash
 python -m tracking.roi_tool     --video <영상> --out configs/site_<영상>.yaml --width-m <실측> --length-m <실측>  # 횡단보도·ROI 지정 (실측은 선택. 없으면 미터 좌표·진입 속도만 빔)
@@ -100,19 +100,19 @@ SMTP_FROM=<보내는 사람 주소, 생략하면 SMTP_USER>
 
 ## 폴더 구조
 
-| 폴더 | 내용 | 담당 |
-| --- | --- | --- |
-| `configs/` | 검출·추적(`detect.yaml`), 영상별 ROI·판정 기준값(`site_<영상>.yaml`), 평가·블러(`eval.yaml`) | 공통 |
-| `detection/` | 사전학습 시험, 모델 비교(YOLO11n vs YOLO26s), 미세조정 | 장범수 |
-| `tracking/` | ROI 지정 도구, homography, 추적, 우회전 이벤트 추출 | 김민영 |
-| `features/` | 속도·거리·보행자 특징 계산 | 김민영 |
-| `traffic_light/` | 차량 신호등 색 판정(빨간불 시간표). 영역은 `tracking.roi_tool`에서 지정 | 김민영 |
-| `rules/` | 규칙 판정(보행자·정지선) | 육주영 |
-| `eval/` | 평가 지표, 시간대별 위반율, 위반 의심 클립, 분석 영상 | 육주영 |
-| `dashboard/` | Streamlit 위반율 화면(판정 CSV를 읽는 읽기 전용) | 육주영 |
-| `docs/` | 판정 기준표, 라벨링 가이드, CSV 스키마, 팀 결정 필요 목록, 가중치·실험 기록 | 공통 |
-| `notebooks/` | 정리된 분석 노트북 | 공통 |
-| `data/`, `outputs/`, `weights/` | 라벨·결과·가중치 (git 제외) | — |
+| 폴더 | 내용 |
+| --- | --- |
+| `configs/` | 검출·추적(`detect.yaml`), 영상별 ROI·판정 기준값(`site_<영상>.yaml`), 평가·블러(`eval.yaml`) |
+| `detection/` | 사전학습 시험, 모델 비교(YOLO11n vs YOLO26s), 미세조정 |
+| `tracking/` | ROI 지정 도구, homography, 추적, 우회전 이벤트 추출 |
+| `features/` | 속도·거리·보행자 특징 계산 |
+| `traffic_light/` | 차량 신호등 색 판정(빨간불 시간표). 영역은 `tracking.roi_tool`에서 지정 |
+| `rules/` | 규칙 판정(보행자·정지선) |
+| `eval/` | 평가 지표, 시간대별 위반율, 위반 의심 클립, 분석 영상 |
+| `dashboard/` | Streamlit 위반율 화면(판정 CSV를 읽는 읽기 전용) |
+| `docs/` | 판정 기준표, 라벨링 가이드, CSV 스키마, 미결 목록, 가중치·실험 기록 |
+| `notebooks/` | 정리된 분석 노트북 |
+| `data/`, `outputs/`, `weights/` | 라벨·결과·가중치 (git 제외) |
 
 ## 용어: 미양보 = 위반 의심
 
@@ -120,9 +120,9 @@ SMTP_FROM=<보내는 사람 주소, 생략하면 SMTP_USER>
 
 ## 개인정보
 
-- 원본 영상은 Google Drive·카카오톡 등 외부 서비스에 올리지 않습니다. 최종 발표 후 폐기합니다.
+- 원본 영상은 Google Drive·카카오톡 등 외부 서비스에 올리지 않습니다.
 - 위반 의심(미양보·미정지) 클립과 분석 영상은 사람 박스 전체(운전자로 뺀 사람 포함)와 차량·오토바이 박스 아래 40%(번호판 위치)를 블러합니다. 번호 인식은 하지 않습니다.
-- 원본 보관: T5 SSD `D:\geumjjogi-detection\raw\`(육주영) + 촬영자(장범수) PC. 팀원에게는 SSD·USB로 직접 전달합니다.
+- 원본 보관: 개인 PC의 레포 밖 폴더에만 둡니다. 외부로 전달하지 않습니다.
 
 ## 환경 메모
 
@@ -144,11 +144,8 @@ torch는 GPU마다 빌드가 달라 `environment.yml`에만 적습니다.
 | 얼굴·번호판 인식 모델, OCR | 개인정보. 블러는 검출 박스로 처리 |
 | seaborn | matplotlib으로 충분 |
 
-목록에 없는 라이브러리를 추가하려면 먼저 팀에 공유하고 `requirements.txt`에 버전을 고정해 넣습니다.
+목록에 없는 라이브러리를 추가하려면 먼저 사용자 승인을 받고 `requirements.txt`에 버전을 고정해 넣습니다.
 
-## 팀 규칙
+## 규칙
 
-- 공통 규칙: [`.claude/rules/team.md`](.claude/rules/team.md)
 - 이 레포 규칙: [`CLAUDE.md`](CLAUDE.md)
-- 브랜치 이름에 파트를 넣습니다: `feat/det-…`, `feat/track-…`, `feat/rules-…`. 문서만 고칠 때는 `docs/…`.
-- MVP가 완성되면 `v0.1-mvp` 태그를 남깁니다.

@@ -1,4 +1,3 @@
-# 담당: 장범수
 """dashboard/pipeline.py·report_pdf.py·mailer.py·workflow.py 테스트. 실제 분석(GPU)·메일 발송·영역 지정 창 없이,
 명령 실행은 출력 파일만 만드는 가짜로, SMTP는 가짜 객체로 바꾼다. 실행: python -m unittest discover -s tests -t . -v"""
 import json

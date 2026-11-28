@@ -1,4 +1,3 @@
-# 담당: 육주영
 """위반율 대시보드 (Streamlit, 읽기 전용). outputs/judged/*.csv를 pandas로 모아 보여 준다.
 실행: streamlit run dashboard/app.py
 

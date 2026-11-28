@@ -1,4 +1,3 @@
-# 담당: 육주영
 """rules/rule.py 테스트. 실행: python -m unittest discover -s tests -t . -v"""
 import tempfile
 import unittest

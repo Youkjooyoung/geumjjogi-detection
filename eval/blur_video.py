@@ -1,4 +1,3 @@
-# 담당: 육주영
 """영상 전체를 블러해 공유·발표용 사본을 만든다 (판정 결과 없이 원본 영상만으로).
 블러 기준은 eval/blur.py와 같다(기술서 11.1). 수치는 configs/eval.yaml의 blur_*, 검출은 configs/detect.yaml의 model·imgsz.
 블러 전 프레임은 파일로 남기지 않는다.

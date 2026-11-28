@@ -1,4 +1,3 @@
-# 담당: 김민영
 """traffic_light/color.py 테스트 (가짜 영상, 실제 영상 없이). 실행: python -m unittest discover -s tests -t . -v"""
 import tempfile
 import unittest

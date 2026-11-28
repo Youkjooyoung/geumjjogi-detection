@@ -1,4 +1,3 @@
-# 담당: 김민영
 """tracking/track.py 후처리 테스트 (가짜 트랙, 실제 영상·YOLO 없이). 실행: python -m unittest discover -s tests -t . -v"""
 import unittest
 from unittest import mock

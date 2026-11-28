@@ -1,4 +1,3 @@
-# 담당: 육주영
 """규칙 판정기. docs/judgment_criteria.md의 기준(보행자 1단계, 정지선 2단계)을 그대로 코드로 옮긴다.
 
 입력: outputs/features/<영상>.csv, configs/site_<영상>.yaml (right_turn_signal, camera_moved_s)

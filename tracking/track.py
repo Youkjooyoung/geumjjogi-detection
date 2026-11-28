@@ -1,4 +1,3 @@
-# 담당: 김민영
 """YOLO + ByteTrack으로 차량·오토바이·보행자를 추적한다.
 오토바이 박스와 driver_overlap_min 이상 겹치는 pedestrian은 운전자로 보고 뺀다.
 짧은 트랙(min_track_s)은 지우고, 끊긴 같은 종류 트랙은 merge_gap_s 안이고 앞 트랙 마지막 박스 폭 × merge_dist_box(픽셀) 안이면

@@ -1,4 +1,4 @@
-# 평가·집계·블러 설정 (담당: 육주영)
+# 평가·집계·블러 설정
 # 기술서 3.1·6·11.1의 초기값. 바꾸면 docs/experiments.md에 이유를 남긴다.
 # match_window_s·min_n_reference는 정답 구간 평가 결과를 본 뒤에는 바꾸지 않는다(CLAUDE.md 평가 기준 원칙).
 match_window_s: 2.0     # 정답 이벤트와 추출 이벤트의 t_enter_s 차이가 이 값 이내이고 cls가 같으면 같은 이벤트

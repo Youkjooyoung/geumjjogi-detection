@@ -1,4 +1,3 @@
-# 담당: 육주영
 """eval/report.py 테스트. 실행: python -m unittest discover -s tests -t . -v"""
 import math
 import tempfile

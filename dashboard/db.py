@@ -1,4 +1,3 @@
-# 담당: 육주영
 """대시보드의 MySQL 저장(선택 기능): 로그인 계정(users, 아이디는 이메일)과 판정 이벤트(events).
 레포 루트 .env에 DB_HOST가 있을 때만 쓴다. 없으면 대시보드는 지금처럼 outputs/judged의 CSV를 읽는다.
 .env 키(따옴표 없이 KEY=값): DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
