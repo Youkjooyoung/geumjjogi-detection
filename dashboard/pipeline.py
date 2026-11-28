@@ -18,7 +18,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import cv2
@@ -299,7 +299,7 @@ def job_progress(job: Path, status: dict) -> tuple[float, dict]:
 
 def run_job(job: Path) -> None:
     """작업 프로세스 본체: 영상마다 파이프라인 → DB → 리포트 → 메일."""
-    from dashboard import db, mailer, report_pdf  # 대시보드 화면에서 이 파일을 읽을 때는 필요 없다
+    from dashboard import db, llm_summary, mailer, report_pdf  # 대시보드 화면에서 이 파일을 읽을 때는 필요 없다
 
     spec = json.loads((job / "job.json").read_text(encoding="utf-8"))
     update_status(job, state="진행 중", started=datetime.now().strftime("%Y-%m-%d %H:%M"))
@@ -321,8 +321,9 @@ def run_job(job: Path) -> None:
     if judged:
         min_n = yaml.safe_load(EVAL_CONFIG.read_text(encoding="utf-8"))["min_n_reference"]
         done = {v["id"]: v["intersection"] for v in spec["videos"] if v["id"] not in errors}
-        report = report_pdf.build_report(pd.concat(judged, ignore_index=True), job / "report.pdf", min_n,
-                                         videos=done, red_mode=spec["red_mode"])
+        merged = pd.concat(judged, ignore_index=True)
+        summary = llm_summary.summarize(report_pdf.stats_text(merged, min_n, spec["red_mode"]))
+        report = report_pdf.build_report(merged, job / "report.pdf", min_n, videos=done, red_mode=spec["red_mode"], summary_text=summary)
     mail = "보내지 않음(메일 주소 없음)"
     if spec["email"] and report:
         if not mailer.configured():
@@ -356,12 +357,48 @@ def run_job(job: Path) -> None:
                   finished=datetime.now().strftime("%Y-%m-%d %H:%M"))
 
 
+# ---------- 무인 실행(Windows 작업 스케줄러가 부른다. 화면 없이 한 줄 결과만 낸다) ----------
+
+def auto_job(email: str = "", red_mode: str = "보통") -> str:
+    """영역은 그렸고 아직 분석하지 않은 등록 영상을 모두 분석 작업으로 넘긴다. 돌고 있는 작업이 있으면 건너뛴다(GPU 하나)."""
+    if running_job():
+        return "이미 분석 중이라 건너뜀"
+    todo = [v for v in load_videos() if video_status(v) == "영역 완료"]
+    return f"분석 시작: {start_job(todo, email, red_mode).name} (영상 {len(todo)}개)" if todo else "분석할 영상 없음"
+
+
+def periodic_report(email: str, days: int, red_mode: str = "보통") -> str:
+    """outputs/judged에서 촬영 시각이 최근 days일 안인 판정을 모아 보고서 PDF를 만들고 메일로 보낸다(통계만)."""
+    from dashboard import llm_summary, mailer, report_pdf
+
+    files = sorted((OUT / "judged").glob("*.csv"))
+    judged = pd.concat([pd.read_csv(f, encoding="utf-8-sig", dtype={"clip": str}) for f in files], ignore_index=True) if files else pd.DataFrame()
+    if len(judged):
+        judged = judged[pd.to_datetime(judged["wall_time"]) >= datetime.now() - timedelta(days=days)]
+    if judged.empty:
+        return f"촬영 시각이 최근 {days}일 안인 판정이 없어 보내지 않음"
+    min_n = yaml.safe_load(EVAL_CONFIG.read_text(encoding="utf-8"))["min_n_reference"]
+    report = report_pdf.build_report(judged, WORK / "reports" / f"report_{datetime.now():%Y%m%d}.pdf", min_n, red_mode=red_mode,
+                                     summary_text=llm_summary.summarize(report_pdf.stats_text(judged, min_n, red_mode)))
+    if not mailer.configured():
+        return f"보고서만 만듦(.env SMTP_* 설정 없음): {report}"
+    mailer.send_report(email, report)
+    return f"보냄: {email} ({report})"
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="대시보드 분석 작업 실행(대시보드가 띄운다)")
+    parser = argparse.ArgumentParser(description="대시보드 분석 작업 실행(run은 대시보드가, auto·report는 작업 스케줄러가 띄운다)")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("run").add_argument("job")
+    sub.add_parser("auto", help="영역이 있고 아직 분석 안 한 영상을 분석").add_argument("--email", default="")
+    report = sub.add_parser("report", help="최근 판정으로 보고서를 만들어 메일로 보냄")
+    report.add_argument("--email", required=True)
+    report.add_argument("--days", type=int, default=7)
     args = parser.parse_args()
-    run_job(Path(args.job))
+    if args.command == "run":
+        run_job(Path(args.job))
+    else:
+        print(auto_job(args.email) if args.command == "auto" else periodic_report(args.email, args.days))
 
 
 if __name__ == "__main__":

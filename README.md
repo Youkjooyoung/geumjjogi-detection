@@ -1,5 +1,7 @@
 # 차량 우회전 양보 감지 (Right-Turn Yield Detection)
 
+[![tests](https://github.com/Youkjooyoung/geumjjogi-detection/actions/workflows/tests.yml/badge.svg)](https://github.com/Youkjooyoung/geumjjogi-detection/actions/workflows/tests.yml)
+
 교차로 영상에서 우회전 차량·오토바이가 우회전 경로가 지나는 횡단보도의 보행자에게 **양보했는지**(1단계), 적색 신호에서 정지선에 **일시정지했는지**(2단계) 자동으로 판정하고, 교차로·시간대별 위반율을 95% 신뢰구간과 함께 보여 주는 영상 분석 프로젝트입니다. 현장 적발용이 아니라 단속 위치·시간의 우선순위를 정하는 통계 도구입니다.
 
 - 출발: 3인 팀 프로젝트에서 출발한 개인 고도화 레포입니다.
@@ -97,6 +99,34 @@ SMTP_FROM=<보내는 사람 주소, 생략하면 SMTP_USER>
 ```
 
 포트 465는 SSL, 587 등 그 밖의 포트는 STARTTLS로 접속한다. `.env`는 줄 끝 주석을 지원하지 않으므로 값 뒤에 `#` 설명이나 따옴표를 붙이지 않는다(붙이면 그 글자까지 값으로 읽혀 발송이 실패한다). Gmail은 계정 비밀번호 대신 앱 비밀번호(2단계 인증을 켠 뒤 발급)를 넣는다.
+
+### 무인 실행 (Windows 작업 스케줄러)
+
+화면을 열지 않고 분석과 보고서 발송을 예약할 수 있다. 두 명령 모두 결과를 한 줄로 출력한다.
+
+```bash
+python -m dashboard.pipeline auto --email <받는 주소>            # 영역을 그렸고 아직 분석 안 한 등록 영상을 모두 분석(끝나면 보고서 메일). 분석 중이면 건너뜀
+python -m dashboard.pipeline report --email <받는 주소> --days 7   # 촬영 시각이 최근 7일 안인 판정을 모아 보고서 PDF를 만들어 메일로 보냄
+```
+
+예약 예시(매일 02:00 분석, 매주 월요일 09:00 보고서). `<레포 경로>`와 주소는 바꿔 넣는다.
+
+```bat
+schtasks /create /tn "right-turn-auto"   /sc daily          /st 02:00 /tr "cmd /c cd /d <레포 경로> && conda run -n geumjjogi-detection python -m dashboard.pipeline auto --email <받는 주소>"
+schtasks /create /tn "right-turn-report" /sc weekly /d MON /st 09:00 /tr "cmd /c cd /d <레포 경로> && conda run -n geumjjogi-detection python -m dashboard.pipeline report --email <받는 주소> --days 7"
+```
+
+영역 지정은 사람이 해야 하므로 자동화하지 않는다(삼각대 촬영은 영상마다 화각이 달라 이전 영역을 다시 쓸 수 없다). 영상 등록과 영역 지정을 해 두면 그 뒤가 무인으로 돈다.
+
+### 보고서 요약문 (선택, Claude API)
+
+`.env`에 `ANTHROPIC_API_KEY`가 있으면 보고서 첫 쪽에 "AI 요약" 항목이 들어간다. 없거나 호출이 실패하면 요약 없이 보고서가 그대로 나온다.
+
+```
+ANTHROPIC_API_KEY=<API 키>
+```
+
+API로 보내는 것은 집계 통계(유형별 건수·위반율, 교차로·시간대별 위반율 표)뿐이고 영상·프레임·클립·사람 정보는 보내지 않는다(`dashboard/report_pdf.py`의 `stats_text`). 모델은 `dashboard/llm_summary.py`의 `MODEL`(기본 `claude-opus-5-5`)이고 보고서 1건에 호출 1번이다. API 사용료는 Claude 구독과 별개로 Console 크레딧에서 나간다.
 
 ## 폴더 구조
 

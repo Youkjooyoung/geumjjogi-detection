@@ -10,3 +10,4 @@ PyYAML==6.0.3
 pillow==12.3.0
 streamlit==1.67.0
 mysql-connector-python==26.10.0
+anthropic==1.17.0

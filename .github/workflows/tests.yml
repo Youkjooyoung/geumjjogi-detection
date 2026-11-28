@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unittest:
+    runs-on: windows-latest  # same OS as development; the report PDF needs the Korean system font
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (CPU torch)
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 -r requirements.txt
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t .
+        env:
+          PYTHONUTF8: "1"

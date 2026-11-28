@@ -535,10 +535,24 @@ def cautions(doc: Document, min_n: int) -> None:
         doc.paragraph("○", s, 0, 11)
 
 
+def stats_text(judged: pd.DataFrame, min_n: int, red_mode: str = "보통") -> str:
+    """요약문(dashboard/llm_summary.py)에 넘길 집계 통계 글: 유형별 건수·위반율과 교차로·시간대별 위반율 표.
+    영상·사람 정보는 없다. 판정 대상이 하나도 없으면 빈 글."""
+    judged = apply_red_mode(judged, red_mode)
+    lines = []
+    for name, (col, ok, bad) in KINDS.items():
+        n, k, excluded = counts(judged, col, ok, bad)
+        if n:
+            lines += [f"[{name}] 판정 대상 {n:,}건, 위반 의심 {k:,}건, 위반율 {pct(k / n)}, 95% 신뢰구간 {ci(*wilson_ci(k, n))}, 판정 제외 {excluded:,}건",
+                      rate_table(judged, min_n, col, ok, bad).to_csv(index=False)]
+    return "\n".join([f"우회전 차량 {len(judged):,}건, 적색 판정 모드 {red_mode}, 판정 대상 {min_n}건 미만은 참고용", *lines]) if lines else ""
+
+
 def build_report(judged: pd.DataFrame, out: Path, min_n: int, title: str = "우회전 차량 위반 의심 분석 결과 보고",
-                 videos: dict | None = None, red_mode: str = "보통") -> Path:
+                 videos: dict | None = None, red_mode: str = "보통", summary_text: str | None = None) -> Path:
     """판정 표로 보고서 PDF를 만들고 경로를 돌려준다. videos = {영상 이름: 교차로}(이벤트가 0건인 영상까지 세려면 준다).
-    red_mode = 적색 판정 모드(기술서 3.1, 기본 보통). 판정 결과별 건수와 제외 사유는 모드를 적용하기 전 값(경미 정지를 따로)으로 보여 준다."""
+    red_mode = 적색 판정 모드(기술서 3.1, 기본 보통). 판정 결과별 건수와 제외 사유는 모드를 적용하기 전 값(경미 정지를 따로)으로 보여 준다.
+    summary_text = 요지 상자 아래에 넣을 요약문(llm_summary.summarize의 결과. 없으면 그 항목을 뺀다)."""
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     raw, judged = judged, apply_red_mode(judged, red_mode)
@@ -548,6 +562,10 @@ def build_report(judged: pd.DataFrame, out: Path, min_n: int, title: str = "우�
             PdfPages(out, metadata={"Title": title, "Creator": None, "Producer": None}) as pdf:
         doc = Document(pdf)
         title_block(doc, judged, title, min_n)
+        if summary_text:
+            doc.item("AI 요약(자동 생성. 수치는 아래 표가 기준임)")
+            for s in filter(None, map(str.strip, summary_text.splitlines())):
+                doc.paragraph("○", s, 4, 11)
         overview(doc, judged, videos, red_mode)
         summary(doc, judged, min_n)
         criteria(doc, judged)

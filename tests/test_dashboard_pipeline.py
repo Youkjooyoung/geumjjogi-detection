@@ -3,10 +3,12 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import cv2
@@ -14,7 +16,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from dashboard import app, mailer, pipeline, report_pdf
+from dashboard import app, llm_summary, mailer, pipeline, report_pdf
 
 START = datetime(2026, 11, 22, 8, 0)
 
@@ -46,6 +48,9 @@ class Sandbox(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
         p = patch.object(pipeline, "site_path", lambda vid: self.tmp / "configs" / f"site_{vid}.yaml")
+        p.start()
+        self.addCleanup(p.stop)
+        p = patch.object(llm_summary, "summarize", return_value=None)   # 이 PC의 .env에 키가 있어도 테스트가 API를 부르지 않게
         p.start()
         self.addCleanup(p.stop)
         (self.tmp / "configs").mkdir()
@@ -280,7 +285,71 @@ class JobTest(Sandbox):
         self.assertEqual(pipeline.read_status(job)["state"], "중단됨")
 
 
+class AutoTest(Sandbox):
+    def test_auto_starts_only_videos_with_site(self):
+        pipeline.add_video("강남역", "남→동", START, str(self.video))
+        pipeline.add_video("강남역", "동→북", START, str(self.video))
+        ready = pipeline.load_videos()[0]
+        self.write_site(ready["id"], signal=False)
+        with patch.object(pipeline, "start_job", return_value=Path("20261122_090000")) as start:
+            self.assertIn("영상 1개", pipeline.auto_job("a@b.co"))
+        self.assertEqual([v["id"] for v in start.call_args.args[0]], [ready["id"]])   # 영역이 없는 영상은 넘기지 않는다
+        with patch.object(pipeline, "running_job", return_value=Path("x")), patch.object(pipeline, "start_job") as start:
+            self.assertIn("건너뜀", pipeline.auto_job())
+        start.assert_not_called()
+
+    def test_periodic_report_takes_recent_videos_only(self):
+        folder = pipeline.OUT / "judged"
+        folder.mkdir(parents=True)
+        for name, days_ago in (("A-S_new", 1), ("A-S_old", 30)):
+            when = (datetime.now() - timedelta(days=days_ago)).strftime("%Y-%m-%d %H:%M:%S")
+            judged_rows(name, "A").assign(wall_time=when).to_csv(folder / f"{name}.csv", index=False, encoding="utf-8-sig")
+        with patch.object(mailer, "configured", return_value=True), patch.object(mailer, "send_report") as send, \
+                patch.object(report_pdf, "build_report", wraps=report_pdf.build_report) as build:
+            self.assertIn("보냄: a@b.co", pipeline.periodic_report("a@b.co", 7))
+        self.assertEqual(set(build.call_args.args[0]["video"]), {"A-S_new"})
+        self.assertTrue(Path(send.call_args.args[1]).read_bytes().startswith(b"%PDF"))
+        self.assertIn("없어 보내지 않음", pipeline.periodic_report("a@b.co", 0))
+
+
+class SummaryTest(unittest.TestCase):
+    """dashboard/llm_summary.py. anthropic 패키지 대신 가짜 모듈을 넣어 실제 API는 부르지 않는다."""
+
+    def fake_sdk(self, stop_reason: str = "end_turn") -> MagicMock:
+        sdk = MagicMock()
+        sdk.APIError = Exception
+        sdk.Anthropic.return_value.beta.messages.create.return_value = SimpleNamespace(
+            stop_reason=stop_reason, content=[SimpleNamespace(type="thinking"), SimpleNamespace(type="text", text=" 미정지 의심이 많음. ")])
+        return sdk
+
+    def test_no_key_means_no_call(self):
+        sdk = self.fake_sdk()
+        with patch.dict(sys.modules, {"anthropic": sdk}), patch.object(llm_summary, "configured", return_value=False):
+            self.assertIsNone(llm_summary.summarize("통계"))
+        sdk.Anthropic.assert_not_called()
+
+    def test_text_blocks_joined_and_refusal_dropped(self):
+        sdk = self.fake_sdk()
+        with patch.dict(sys.modules, {"anthropic": sdk}), patch.object(llm_summary, "configured", return_value=True):
+            self.assertEqual(llm_summary.summarize("통계"), "미정지 의심이 많음.")
+            self.assertIsNone(llm_summary.summarize(""))   # 판정 대상이 없으면 부르지 않는다
+        create = sdk.Anthropic.return_value.beta.messages.create
+        create.assert_called_once()
+        self.assertEqual(create.call_args.kwargs["messages"], [{"role": "user", "content": "통계"}])   # 통계 글만 보낸다
+        with patch.dict(sys.modules, {"anthropic": self.fake_sdk("refusal")}), patch.object(llm_summary, "configured", return_value=True):
+            self.assertIsNone(llm_summary.summarize("통계"))
+
+
 class ReportTest(unittest.TestCase):
+    def test_stats_text_and_summary_block(self):
+        df = judged_rows("A-S_20261122_0800", "A")
+        text = report_pdf.stats_text(df, 30)
+        self.assertIn("[보행자 미양보] 판정 대상 2건, 위반 의심 1건", text)
+        self.assertNotIn("A-S_20261122_0800", text)   # 집계만 보낸다(영상 이름·이벤트 단위 정보 없음)
+        self.assertEqual(report_pdf.stats_text(df.iloc[:0], 30), "")
+        out = report_pdf.build_report(df, Path(tempfile.mkdtemp()) / "r.pdf", 30, summary_text="첫 문장임.\n둘째 문장임.")
+        self.assertTrue(out.read_bytes().startswith(b"%PDF"))
+
     def test_pdf_has_pages(self):
         df = pd.concat([judged_rows("A-S_20261122_0800", "A"), judged_rows("B-N_20261122_0800", "B")])
         out = report_pdf.build_report(df, Path(tempfile.mkdtemp()) / "r.pdf", 30)
