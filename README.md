@@ -118,6 +118,15 @@ schtasks /create /tn "right-turn-report" /sc weekly /d MON /st 09:00 /tr "cmd /c
 
 영역 지정은 사람이 해야 하므로 자동화하지 않는다(삼각대 촬영은 영상마다 화각이 달라 이전 영역을 다시 쓸 수 없다). 영상 등록과 영역 지정을 해 두면 그 뒤가 무인으로 돈다.
 
+### 공개 배포 (Streamlit Community Cloud)
+
+통계 화면만 공개한다. share.streamlit.io에서 이 레포를 연결하고 Main file path를 `dashboard/app.py`, Advanced settings의 Python version을 3.11로 고른다.
+
+- 자료: 레포에 올린 `outputs/judged/*.csv`(판정 결과표)를 그대로 읽는다. push하면 사이트에 반영된다. 영상·클립·가중치는 올리지 않는다.
+- 설치: `dashboard/requirements.txt`(통계 화면에 필요한 것만, 검출 라이브러리 없음)와 `packages.txt`(보고서 PDF용 한글 글꼴)를 쓴다.
+- 영상 분석 화면은 검출 가중치(`weights/`)가 있는 PC에서만 메뉴에 나온다. 배포본에는 없으므로 방문자는 통계만 본다.
+- `.env`가 없으므로 로그인 없이 열린다. 로그인을 붙이려면 외부에서 접속할 수 있는 MySQL과 Streamlit Secrets 설정이 따로 필요하다.
+
 ### 보고서 요약문 (선택, Claude API)
 
 `.env`에 `ANTHROPIC_API_KEY`가 있으면 보고서 첫 쪽에 "AI 요약" 항목이 들어간다. 없거나 호출이 실패하면 요약 없이 보고서가 그대로 나온다.

@@ -372,7 +372,7 @@ def main(judged_dir: str = "outputs/judged", config: str = "configs/eval.yaml", 
             st.warning(NOTICE)
             approval_page(pending)
             return
-    page = st.sidebar.radio("업무 메뉴", ["위반 통계", "영상 분석"], key="page")
+    page = st.sidebar.radio("업무 메뉴", ["위반 통계", "영상 분석"] if workflow.pipeline.can_analyze() else ["위반 통계"], key="page")
     ui.page_title(page, "우회전 위반 의심 업무")
     st.warning(NOTICE)
     red_mode = st.sidebar.segmented_control(

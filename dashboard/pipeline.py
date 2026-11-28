@@ -44,6 +44,12 @@ TRACK_LINE = r"추적 (\d+)/(\d+)프레임"  # tracking.track이 1%마다 찍는
 UNBUFFERED = {"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}  # 단계 출력이 바로 log.txt에 쓰이게(진행률·오류를 바로 보이게)
 
 
+def can_analyze() -> bool:
+    """이 컴퓨터에서 영상 분석을 돌릴 수 있는지. 검출 가중치 폴더(git에 올리지 않음)가 있어야 한다.
+    공개 배포본에는 없으므로 영상 분석 화면이 숨는다(방문자가 서버에서 파일 경로를 넣거나 작업을 띄우지 못하게)."""
+    return (ROOT / "weights").is_dir()
+
+
 # ---------- 영상 목록 ----------
 
 def load_videos() -> list[dict]:
@@ -382,7 +388,10 @@ def periodic_report(email: str, days: int, red_mode: str = "보통") -> str:
                                      summary_text=llm_summary.summarize(report_pdf.stats_text(judged, min_n, red_mode)))
     if not mailer.configured():
         return f"보고서만 만듦(.env SMTP_* 설정 없음): {report}"
-    mailer.send_report(email, report)
+    try:
+        mailer.send_report(email, report)
+    except Exception as e:  # 메일 서버·계정 오류는 보고서와 상관없으니 결과 줄에만 남긴다(run_job과 같음)
+        return f"보고서는 만듦, 메일은 보내지 못함: {e} ({report})"
     return f"보냄: {email} ({report})"
 
 

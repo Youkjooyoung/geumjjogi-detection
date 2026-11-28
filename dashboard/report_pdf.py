@@ -46,8 +46,9 @@ BAND_H = 5.2        # 막대 한 줄 높이
 CHART_LABEL_W = 34  # 막대 왼쪽 이름 칸 너비
 MAX_BANDS = 25      # 그래프 하나에 넣는 막대 수(넘으면 나눠 그린다)
 NAVY, INK, GRAY, HEAD, TOTAL, LINE, BAR = "#1f3864", "#000000", "#595959", "#e7e6e6", "#f5f5f5", "#7f7f7f", "#44546a"
-# 글꼴 후보: 앞에서부터 이 PC에 있는 것을 쓴다(없으면 맑은 고딕)
-FONTS = {"body": ["HCR Batang", "Batang", "Malgun Gothic"], "title": ["HYHeadLine-Medium", "Malgun Gothic"], "table": ["Malgun Gothic"]}
+# 글꼴 후보: 앞에서부터 이 PC에 있는 것을 쓴다. 나눔 글꼴은 리눅스 배포본용(packages.txt의 fonts-nanum)
+FONTS = {"body": ["HCR Batang", "Batang", "Malgun Gothic", "NanumMyeongjo"], "title": ["HYHeadLine-Medium", "Malgun Gothic", "NanumGothic"],
+         "table": ["Malgun Gothic", "NanumGothic"]}
 
 SEGMENTS = {  # 판정 결과별 건수 표의 칸: 컬럼 → [(값, 표시 이름)]
     "ped_result": [("yield", "양보"), ("no_yield", "미양보"), (EXCLUDE, "제외")],

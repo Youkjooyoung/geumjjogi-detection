@@ -53,6 +53,9 @@ class Sandbox(unittest.TestCase):
         p = patch.object(llm_summary, "summarize", return_value=None)   # 이 PC의 .env에 키가 있어도 테스트가 API를 부르지 않게
         p.start()
         self.addCleanup(p.stop)
+        p = patch.object(pipeline, "can_analyze", return_value=True)   # 가중치 폴더가 없는 곳(CI)에서도 영상 분석 화면을 시험한다
+        p.start()
+        self.addCleanup(p.stop)
         (self.tmp / "configs").mkdir()
         self.video = tiny_video(self.tmp / "내 영상.mp4")
 
@@ -310,6 +313,8 @@ class AutoTest(Sandbox):
         self.assertEqual(set(build.call_args.args[0]["video"]), {"A-S_new"})
         self.assertTrue(Path(send.call_args.args[1]).read_bytes().startswith(b"%PDF"))
         self.assertIn("없어 보내지 않음", pipeline.periodic_report("a@b.co", 0))
+        with patch.object(mailer, "configured", return_value=True), patch.object(mailer, "send_report", side_effect=OSError("로그인 실패")):
+            self.assertIn("메일은 보내지 못함: 로그인 실패", pipeline.periodic_report("a@b.co", 7))   # 멈추지 않고 한 줄로 알린다
 
 
 class SummaryTest(unittest.TestCase):
@@ -429,6 +434,19 @@ class MailerTest(unittest.TestCase):
 
 
 class PageTest(Sandbox):
+    def test_public_deploy_hides_analysis_page(self):
+        """가중치가 없는 공개 배포본: 업무 메뉴에 위반 통계만 있다. 배포용 의존성 파일의 버전은 레포 것과 같다."""
+        from streamlit.testing.v1 import AppTest
+        with patch("dashboard.db.configured", return_value=False), patch.object(pipeline, "can_analyze", return_value=False):
+            at = AppTest.from_file(str(Path(app.__file__)), default_timeout=30).run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.sidebar.radio[0].options, ["위반 통계"])
+        root = Path(app.__file__).parents[1]
+        pinned = (root / "requirements.txt").read_text(encoding="ascii").split()
+        for line in (root / "dashboard" / "requirements.txt").read_text(encoding="ascii").splitlines():
+            if line and not line.startswith("#"):
+                self.assertIn(line.replace("opencv-python-headless", "opencv-python"), pinned, line)
+
     def test_analysis_page_renders(self):
         from streamlit.testing.v1 import AppTest
         pipeline.add_video("강남역", "남→동", START, str(self.video))
