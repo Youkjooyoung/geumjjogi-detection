@@ -16,26 +16,14 @@
 git clone https://github.com/Youkjooyoung/geumjjogi-detection.git
 cd geumjjogi-detection
 
-conda env create -f environment.yml     # Python 3.11 + torch(cu118) + requirements.txt
+conda env create -f environment.yml     # Python 3.11 + torch(cu128) + requirements.txt
 conda activate geumjjogi-detection
 python check_env.py                     # 모두 [OK]면 성공
 ```
 
 - 검출 가중치 `det_yolo26s_v2_261119.pt`는 `docs/weights.md`의 Drive 링크에서 받아 레포의 `weights/`에 둡니다(`configs/detect.yaml`의 `model`, 기록은 `docs/weights.md`). 블러용 `yolo26s.pt`는 처음 실행할 때 자동으로 받습니다.
 - `environment.yml`·`requirements.txt`를 바꾼 뒤에는 `conda env update -f environment.yml --prune`으로 맞춥니다.
-- 학원 서버(L40S 46GB)도 cu118 빌드를 그대로 씁니다. 서버에서 `import cv2`가 `libGL.so.1` 오류를 내면 `opencv-python`을 지우고 같은 버전의 `opencv-python-headless`를 설치합니다.
-
-**`conda env create`가 `This program is blocked by group policy`로 실패할 때 (학원 PC)**
-
-학원 PC는 `.bat` 실행이 막혀 있어서 conda가 pip 단계를 돌리지 못합니다. PowerShell에서 두 단계로 나눠 설치합니다(설치되는 버전은 같습니다).
-
-```powershell
-conda env remove -n geumjjogi-detection          # 실패하며 반쯤 만들어진 환경이 있으면 지운다
-conda create -n geumjjogi-detection python=3.11 -y
-conda activate geumjjogi-detection
-pip install --extra-index-url https://download.pytorch.org/whl/cu118 torch==2.7.1+cu118 torchvision==0.22.1+cu118 -r requirements.txt
-python check_env.py
-```
+- 화면이 없는 리눅스 서버에서 `import cv2`가 `libGL.so.1` 오류를 내면 `opencv-python` 대신 같은 버전의 `opencv-python-headless`를 설치합니다(공개 배포본의 `dashboard/requirements.txt`가 이 방식입니다).
 
 ## 실행 순서
 
@@ -169,7 +157,7 @@ torch는 GPU마다 빌드가 달라 `environment.yml`에만 적습니다.
 
 | GPU | `environment.yml`의 torch 줄 |
 | --- | --- |
-| GTX 1060 (현재 PC), L40S 46GB (학원 서버) | `--extra-index-url .../whl/cu118`, `torch==2.7.1+cu118`, `torchvision==0.22.1+cu118` |
+| RTX 5060 8GB (현재 PC) | `--extra-index-url .../whl/cu128`, `torch==2.7.1+cu128`, `torchvision==0.22.1+cu128` |
 
 ## 쓰지 않기로 한 라이브러리
 

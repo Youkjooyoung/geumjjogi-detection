@@ -70,7 +70,7 @@ def register_section() -> None:
         weather = c5.segmented_control("날씨", pipeline.WEATHERS, default=pipeline.WEATHERS[0], required=True)
         c6.text_input("낮·야간 (자동)", pipeline.day_night(start), disabled=True)
         signal = st.segmented_control("신호 조건", list(pipeline.SIGNALS), default=next(iter(pipeline.SIGNALS)), required=True)
-        path = st.text_input("영상 파일 경로", placeholder=r"예: D:\영상\강남역_1122_0800.mp4  (탐색기에서 Shift+우클릭 → 경로로 복사)")
+        path = st.text_input("영상 파일 경로", placeholder=r"예: C:\영상\강남역_1122_0800.mp4  (탐색기에서 Shift+우클릭 → 경로로 복사)")
     if st.container(horizontal=True, horizontal_alignment="right").button("목록에 추가"):
         error = pipeline.add_video(name, direction, start, path, weather, pipeline.SIGNALS[signal])
         if error:
