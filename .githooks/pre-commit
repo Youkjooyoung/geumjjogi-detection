@@ -1,0 +1,43 @@
+#!/bin/sh
+# 스테이징된 내용에서 ① 출력 셀이 남은 노트북 ② 비ASCII 문자가 든 environment.yml·requirements.txt
+# ③ data/·outputs/·weights/ 파일, 영상·가중치·이미지(docs/·assets/ 제외)를 찾으면 커밋을 막는다.
+# 설치: git config core.hooksPath .githooks
+
+fail=0
+nl='
+'
+IFS=$nl
+for f in $(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR); do
+    lower=$(printf '%s' "$f" | tr 'A-Z' 'a-z')
+    case "$lower" in
+        *.ipynb)
+            if git show ":$f" | grep -q '"output_type"'; then
+                echo "[차단] $f: 출력 셀이 남아 있다(출력을 모두 지우고 커밋)"; fail=1
+            fi ;;
+    esac
+    case "$f" in
+        environment.yml|requirements.txt)
+            bad=$(git show ":$f" | LC_ALL=C grep -n "$(printf '[\200-\377]')" | cut -d: -f1 | paste -sd, -)
+            if [ -n "$bad" ]; then
+                echo "[차단] $f: 비ASCII 문자(줄 $bad). 한글 Windows conda가 cp949로 읽다가 멈춘다"; fail=1
+            fi ;;
+    esac
+    case "$f" in
+        data/README.md) ;;
+        outputs/judged/*.csv) ;;
+        data/*|outputs/*|weights/*)
+            echo "[차단] $f: data/·outputs/·weights/는 git에 올리지 않는다"; fail=1 ;;
+        *)
+            case "$lower" in
+                *.mp4|*.avi|*.mov|*.mkv|*.webm|*.m4v)
+                    echo "[차단] $f: 영상 파일"; fail=1 ;;
+                *.pt|*.pth|*.ckpt|*.onnx|*.engine|*.torchscript|*.h5|*.tflite)
+                    echo "[차단] $f: 가중치 파일"; fail=1 ;;
+                docs/*|assets/*) ;;
+                *.jpg|*.jpeg|*.png|*.bmp)
+                    echo "[차단] $f: 이미지 파일(docs/·assets/ 밖, 원본 프레임일 수 있음)"; fail=1 ;;
+            esac ;;
+    esac
+done
+
+[ "$fail" -eq 0 ] || { echo "커밋을 막았다. 위 파일을 스테이징에서 빼거나 고친 뒤 다시 커밋한다."; exit 1; }

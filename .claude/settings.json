@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(*.jpg)",
+      "Read(*.jpeg)",
+      "Read(*.png)",
+      "Read(*.bmp)",
+      "Read(!docs/**)",
+      "Read(!assets/**)",
+      "Read(!outputs/report/**)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.key)",
+      "Read(*.pem)"
+    ]
+  }
+}
