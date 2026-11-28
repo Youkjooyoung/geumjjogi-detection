@@ -410,7 +410,7 @@ def main(judged_dir: str = "outputs/judged", config: str = "configs/eval.yaml", 
     report_button(filtered, min_n, red_mode)
     overall(filtered, min_n)
     names = list(KINDS) if kind == ALL_KINDS else [kind]
-    for area, name in zip(st.columns(len(names)), names):  # "전체"는 좌우로 나란히
+    for area, name in zip(st.container(key="kinds").columns(len(names)), names):  # "전체"는 좌우로 나란히(좁은 화면에서는 ui.py가 위아래로 쌓는다)
         with area:
             summary(name, filtered, min_n)
     vehicles(filtered, min_n)

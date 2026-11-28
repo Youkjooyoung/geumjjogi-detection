@@ -70,6 +70,12 @@ STYLE = """<style>
 .gov-grid th:last-child, .gov-grid td:last-child { border-right: 0; }
 .gov-grid tr.first td { font-weight: 700; background: #f3f6fb; }
 .gov-note { font-size: 0.82rem; color: #5b6470; margin-top: 4px; }
+.gov-scroll { overflow-x: auto; }  /* 칸보다 넓은 표는 그 칸 안에서 옆으로 민다(옆 칸의 표와 겹치지 않게) */
+/* 유형별 현황 두 칸: 화면이 좁으면 위아래로 쌓는다. 총괄 현황의 세 칸(sum-)은 그대로 둔다 */
+@media (max-width: 1280px) {
+  .st-key-kinds [data-testid="stHorizontalBlock"]:not([class*="st-key-sum-"] *) { flex-wrap: wrap; }
+  .st-key-kinds [data-testid="stHorizontalBlock"]:not([class*="st-key-sum-"] *) > [data-testid="stColumn"] { min-width: 100%; }
+}
 /* 총괄 현황: 이어 붙인 칸 */
 [class*="st-key-sum-"] [data-testid="stHorizontalBlock"] { gap: 0 !important; border-top: 2px solid #1f3864; border-bottom: 1px solid #8a9bb8; }
 [class*="st-key-sum-"] [data-testid="stMetric"] { padding: 0 0 8px; border: 0; border-right: 1px solid #d5dbe4; text-align: center; }
@@ -127,7 +133,7 @@ def grid(columns: list[str], rows: list[list[str]], unit: str = "", note: str = 
         body += f'<tr{" class=first" if strong_first and i == 0 else ""}>' + "".join(cells) + "</tr>"
     above = f'<div class="gov-unit">(단위: {escape(unit)})</div>' if unit else ""
     below = f'<div class="gov-note">※ {escape(note)}</div>' if note else ""
-    st.html(f'{above}<table class="gov-grid"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>{below}')
+    st.html(f'{above}<div class="gov-scroll"><table class="gov-grid"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>{below}')
 
 
 def steps(names: list[str]) -> None:
