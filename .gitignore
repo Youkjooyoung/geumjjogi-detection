@@ -109,7 +109,9 @@ wandb/
 mlruns/
 tensorboard/
 results/
-outputs/
+outputs/*
+# judged CSVs (statistics only, no video/frames) are published for the public dashboard
+!outputs/judged/
 
 # ===== 임시 파일 =====
 *.log
