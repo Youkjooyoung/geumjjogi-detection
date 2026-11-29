@@ -9,6 +9,7 @@
 차가 들어가지 않은 횡단보도는 세지 않는다. 점은 박스 하단 중심(픽셀), 출구 영역은 area_px(없으면 corners_px).
 보행자는 그 횡단보도의 ped_extra_px(줄무늬~연석 사이 차도)에 있어도 센다(차 진입 시각에는 쓰지 않음).
 보행자 박스는 신뢰도 ped_conf_min 이상만 쓴다(가려져 위치가 틀어진 저신뢰 박스가 경계 밖 사람을 안으로 넣지 않게, 기술서 11.20).
+같은 자리에 반복해 잡히는 서 있는 보행자 트랙은 고정 물체(기둥·입간판) 오검출로 보고 뺀다(drop_static, 기술서 11.29).
 그 프레임에 검출이 빠진 보행자 트랙은 앞뒤 행 간격이 merge_gap_s 이하이면 직선 보간한 위치로 센다
 (검출이 잠깐 빠진 순간 서 있던 보행자가 0명으로 세어지지 않게. 트랙 이어 붙이기와 같은 기준).
 entry_speed는 출구 진입 순간 속도(미터 좌표 speed_window_s 이동평균 후 차분, 참고값). 실측값이 없어 미터 좌표가 비면 비운다.
@@ -38,6 +39,18 @@ NEW_COLUMNS = ["entry_speed", "peds_lost", "peds_at_entry", "no_yield_at", "sign
 def crosswalks(site: dict) -> dict:
     """경로상 횡단보도 이름 → 픽셀 다각형. 출구 횡단보도 이름은 exit."""
     return {"exit": exit_area(site), **(site.get("other_crosswalks_px") or {})}
+
+
+def drop_static(peds: pd.DataFrame, move_box: float, cell_px: int, min_tracks: int) -> pd.DataFrame:
+    """같은 자리에 반복해 잡히는 서 있는 보행자 트랙(기둥·입간판 오검출)을 뺀다(기술서 11.29).
+    서 있는 트랙 = 하단 중심이 움직인 범위가 박스 높이 × move_box 미만. 그 중앙 위치를 cell_px 격자에 넣어
+    한 칸에 min_tracks개 이상 모이면 그 칸의 서 있는 트랙을 모두 뺀다. 움직인 트랙은 건드리지 않는다."""
+    g = peds.groupby("track_id")
+    still = np.hypot(g["cx"].max() - g["cx"].min(), g["y2"].max() - g["y2"].min()) < move_box * (g["y2"].mean() - g["y1"].mean())
+    # shortcut: 격자 경계에 걸친 자리는 두 칸으로 나뉘어 세어진다, 놓치는 고정 물체가 나오면 이웃 칸을 합친다
+    cell = pd.DataFrame({"x": g["cx"].median() // cell_px, "y": g["y2"].median() // cell_px})[still]
+    crowded = cell.groupby(["x", "y"])["x"].transform("size") >= min_tracks
+    return peds[~peds["track_id"].isin(cell.index[crowded])]
 
 
 def ped_positions_at(peds: pd.DataFrame, frame: int, max_gap: int) -> pd.DataFrame:
@@ -170,7 +183,8 @@ def build_features(events: str, tracks: str, site: str, signal: str | None = Non
 
     polys = crosswalks(s)
     extra = s.get("ped_extra_px") or {}  # 보행자만 세는 줄무늬~연석 사이 차도 {횡단보도 이름: 다각형}
-    peds = tr[(tr["cls"] == "pedestrian") & (tr["conf"] >= cfg["ped_conf_min"])]
+    peds = drop_static(tr[tr["cls"] == "pedestrian"], cfg["static_move_box"], cfg["static_cell_px"], cfg["static_min_tracks"])
+    peds = peds[peds["conf"] >= cfg["ped_conf_min"]]
     ends = peds.groupby("track_id").tail(1)
     links = ev["link_track_id"] if "link_track_id" in ev else pd.Series(np.nan, index=ev.index)  # 컬럼 추가 전 events도 읽음
     vehicles = dict(tuple(tr[tr["track_id"].isin(ev["track_id"]) | tr["track_id"].isin(links.dropna())].groupby("track_id")))

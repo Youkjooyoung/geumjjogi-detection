@@ -23,7 +23,8 @@ SITE = {"crosswalk": {"corners_px": EXIT, "area_px": [], "width_m": 10.0, "lengt
         "stop_min_duration_s": 1.0, "stop_move_min_px": 5, "stop_move_ratio": 0.1, "stop_strict_margin_ratio": 0.2}
 SIGNAL = pd.DataFrame({"video": "A_20261031_0800", "t_start_s": [0.0, 1.0, 5.0], "t_end_s": [1.0, 5.0, 6.0],
                        "state": ["not_red", "red", "unknown"]})
-CONFIG = {"merge_gap_s": 2.0, "speed_window_s": 0.5, "ped_conf_min": 0.25}
+CONFIG = {"merge_gap_s": 2.0, "speed_window_s": 0.5, "ped_conf_min": 0.25,
+          "static_move_box": 1.0, "static_cell_px": 16, "static_min_tracks": 5}
 H = compute_homography(EXIT, 10.0, 10.0)
 
 
@@ -94,6 +95,20 @@ class PedConfTest(unittest.TestCase):
     def test_short_occlusion_inside_crosswalk_is_interpolated(self):
         conf = [0.11 if 23 <= f <= 27 else 0.9 for f in range(61)]
         self.assertEqual(run(track(124, "pedestrian", range(61), (50, 80), conf=conf))["peds_at_entry"], 1)
+
+
+class StaticSpotTest(unittest.TestCase):
+    """같은 자리에 반복해 잡히는 서 있는 보행자 트랙은 고정 물체로 보고 세지 않는다(기술서 11.29)."""
+
+    def test_spot_repeated_by_many_still_tracks_is_not_counted(self):
+        pillar = [track(200 + i, "pedestrian", range(20 * i, 20 * i + 15), (50, 80)) for i in range(5)]   # 둘째 트랙이 진입(frame 25) 때 있음
+        self.assertEqual(run(*pillar)["peds_at_entry"], 0)
+        self.assertEqual(run(*pillar[:4])["peds_at_entry"], 1)                                             # 4개까지는 사람으로 센다
+
+    def test_walking_ped_through_the_spot_is_counted(self):
+        pillar = [track(210 + i, "pedestrian", range(100 + 20 * i, 115 + 20 * i), (50, 80)) for i in range(5)]
+        walker = track(220, "pedestrian", range(61), [(50, 30 + 2 * f) for f in range(61)])              # 진입(frame 25) 때 (50, 80)
+        self.assertEqual(run(walker, *pillar)["peds_at_entry"], 1)
 
 
 GAP = {"exit": [[0, 100], [100, 100], [100, 130], [0, 130]],      # 출구 줄무늬 아래 ~ 연석 선(y 130)
