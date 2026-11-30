@@ -56,6 +56,14 @@ class ResultLabelTest(unittest.TestCase):
         # 경미 정지는 보통 모드에서 위반이 아니므로 일시정지와 같은 색
         self.assertEqual(result_label("yield", "stopped_minor"), ("양보 · 일시정지(경미)", RESULT_COLORS["yield"]))
 
+    def test_unjudged_red_is_shown(self):
+        # 신호·정지 여부를 알 수 없어 뺀 차는 "양보"만 보이지 않게 한다. 다른 사유나 사유 없는 제외는 그대로
+        for reason in ("signal_unknown", "stopline_hidden", "zone_unseen"):
+            self.assertEqual(result_label("yield", "exclude", None, reason), ("양보 · 정지 판정 불가", RESULT_COLORS["yield"]))
+        for reason in (None, float("nan"), "rturn_signal", "camera_moved"):
+            self.assertEqual(result_label("yield", "exclude", None, reason), ("양보", RESULT_COLORS["yield"]))
+        self.assertEqual(result_label("yield", "na", None, "signal_unknown"), ("양보", RESULT_COLORS["yield"]))
+
     def test_exclude_reason_is_appended(self):
         for reason, text in (("camera_moved", "카메라 이동"), ("occluded", "가림 의심"), ("not_right_turn", "우회전 아님")):
             self.assertEqual(result_label("exclude", "exclude", reason), (f"제외({text})", RESULT_COLORS["exclude"]))
