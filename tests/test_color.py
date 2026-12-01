@@ -72,6 +72,12 @@ class ClassifySignalTest(unittest.TestCase):
         self.assertAlmostEqual(df["t_start_s"][1], 2.0, delta=0.11)  # 압축으로 한 프레임 어긋날 수 있다
         self.assertEqual((df["t_start_s"][0], df["t_end_s"][1]), (0.0, 4.0))
 
+    def test_signal_cycle_ignores_colors(self):
+        # 주기 2초 중 빨간불 1.5초, 0.5초에 시작: 램프가 계속 녹색이어도 시간표는 주기대로
+        df = run([GREEN] * 40, signal_cycle={"period_s": 2.0, "red_s": 1.5, "red_start_s": 0.5})
+        self.assertEqual(df["state"].tolist(), ["not_red", "red", "not_red", "red"])
+        self.assertEqual(df["t_start_s"].tolist(), [0.0, 0.5, 2.0, 2.5])
+
     def test_unset_roi_stops(self):
         with self.assertRaises(SystemExit):
             run([RED] * 5, signal_roi_px=[[0, 0], [0, 0], [0, 0], [0, 0]])

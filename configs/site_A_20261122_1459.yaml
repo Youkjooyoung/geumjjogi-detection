@@ -71,10 +71,10 @@ stop_zone_px:
 - [1270, 696]
 - [1117, 908]
 signal_roi_px:
-- [37, 402]
-- [54, 401]
-- [54, 419]
-- [37, 419]
+- [30, 403]
+- [46, 402]
+- [46, 418]
+- [31, 418]
 stop_min_duration_s: 1.0
 stop_move_min_px: 5
 stop_move_ratio: 0.1
@@ -82,3 +82,7 @@ stop_strict_margin_ratio: 0.2
 occluded_edge_box: 0.6
 signal_min_frames: 15
 signal_red_ratio_min: 0.005
+signal_cycle:  # 앞 52분은 불빛이 어둡게 찍혀 색 판정이 끊긴다. 주기로 시간표를 만든다 (docs/experiments.md 261130)
+  period_s: 219.98
+  red_s: 176.9
+  red_start_s: 25.8

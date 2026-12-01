@@ -3,6 +3,8 @@
 보행자 신호등은 쓰지 않는다. 녹색·황색은 구별하지 않고 not_red로 둔다(판정은 적색 여부만 쓴다, 기술서 2.3).
 카메라가 움직인 구간(camera_moved_s)은 영역이 신호등에서 벗어나므로 unknown이다.
 
+site에 signal_cycle(period_s, red_s, red_start_s)이 있으면 색을 읽지 않고 그 주기로 시간표를 만든다(기술서 2.4).
+
 입력: 원본 영상(--video), configs/site_<영상>.yaml (signal_roi_px, signal_red_ratio_min, signal_min_frames, camera_moved_s)
 출력: outputs/signal/<영상>.csv (컬럼은 docs/csv_schema.md 3절, 영상 전체의 빨간불 시간표)
 """
@@ -59,7 +61,11 @@ def classify_signal(video: str, site: str, out_dir: str = "outputs/signal") -> P
     cap = cv2.VideoCapture(video)
     fps = cap.get(cv2.CAP_PROP_FPS)
     is_red = []
-    while True:
+    cyc = s.get("signal_cycle")  # 고정 주기 신호인데 색 판정이 끊기는 영상(기술서 2.4): 영상은 길이만 읽는다
+    if cyc:
+        t = np.arange(int(cap.get(cv2.CAP_PROP_FRAME_COUNT))) / fps
+        is_red = list((t - cyc["red_start_s"]) % cyc["period_s"] < cyc["red_s"])
+    while not cyc:
         ok, frame = cap.read()
         if not ok:
             break

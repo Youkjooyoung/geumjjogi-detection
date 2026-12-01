@@ -22,7 +22,7 @@ conda activate geumjjogi-detection
 python check_env.py                     # 모두 [OK]면 성공
 ```
 
-- 검출 가중치 `det_yolo26s_v3_261129.pt`는 레포의 `weights/`에 둡니다(`configs/detect.yaml`의 `model`, 기록과 받는 곳은 `docs/weights.md`). 블러용 `yolo26s.pt`는 처음 실행할 때 자동으로 받습니다.
+- 검출 가중치 `det_yolo26s_v4_261130.pt`는 레포의 `weights/`에 둡니다(`configs/detect.yaml`의 `model`, 기록과 받는 곳은 `docs/weights.md`). 블러용 `yolo26s.pt`는 처음 실행할 때 자동으로 받습니다.
 - `environment.yml`·`requirements.txt`를 바꾼 뒤에는 `conda env update -f environment.yml --prune`으로 맞춥니다.
 - 화면이 없는 리눅스 서버에서 `import cv2`가 `libGL.so.1` 오류를 내면 `opencv-python` 대신 같은 버전의 `opencv-python-headless`를 설치합니다(공개 배포본의 `dashboard/requirements.txt`가 이 방식입니다).
 
