@@ -58,7 +58,7 @@ A_20261114_1339,56,5571,vehicle,car,653.513,650.079,,5.56,0,0,,red,none,,A,2026-
 A_20261114_1339,57,5653,vehicle,car,657.881,654.98,,4.887,0,0,,red,none,,A,2026-11-14 13:49:57,13–14시,차,yield,,not_stopped,,auto,
 A_20261114_1339,58,5679,vehicle,car,661.948,658.314,,4.913,0,0,,red,none,,A,2026-11-14 13:50:01,13–14시,차,yield,,not_stopped,,auto,
 A_20261114_1339,59,5767,vehicle,car,666.082,663.748,,6.618,0,0,,red,none,,A,2026-11-14 13:50:06,13–14시,차,yield,,not_stopped,,auto,
-A_20261114_1339,60,6546,vehicle,car,729.426,725.426,,6.077,0,3,near;diag;exit,red,strict,,A,2026-11-14 13:51:09,13–14시,차,no_yield,,stopped,,auto,
+A_20261114_1339,60,6546,vehicle,car,729.426,725.426,,6.077,0,1,diag,red,strict,,A,2026-11-14 13:51:09,13–14시,차,no_yield,,stopped,,auto,
 A_20261114_1339,61,6603,vehicle,car,732.594,728.76,,5.417,0,1,near,red,none,,A,2026-11-14 13:51:12,13–14시,차,no_yield,,not_stopped,,auto,
 A_20261114_1339,62,6784,vehicle,car,735.661,731.56,,2.558,0,0,,red,none,,A,2026-11-14 13:51:15,13–14시,차,yield,,not_stopped,,auto,
 A_20261114_1339,63,6857,vehicle,car,739.295,734.927,,3.209,0,0,,red,none,,A,2026-11-14 13:51:19,13–14시,차,yield,,not_stopped,,auto,
@@ -102,3 +102,4 @@ A_20261114_1339,100,11059,vehicle,car,1074.053,1070.919,,3.753,0,0,,not_red,none
 A_20261114_1339,101,11083,vehicle,car,1076.287,1073.186,,4.957,0,0,,not_red,none,,A,2026-11-14 13:56:56,13–14시,차,yield,,na,,auto,
 A_20261114_1339,102,11124,vehicle,car,1081.987,1078.92,,4.661,0,0,,red,none,,A,2026-11-14 13:57:01,13–14시,차,yield,,not_stopped,,auto,
 A_20261114_1339,103,11146,vehicle,car,1083.721,1081.154,,7.596,0,0,,red,none,,A,2026-11-14 13:57:03,13–14시,차,yield,,not_stopped,,auto,
+A_20261114_1339,104,11982,motorcycle,motorcycle,1136.13,,,3.146,0,2,near;diag,,,stopline_hidden,A,2026-11-14 13:57:56,13–14시,오토바이,no_yield,,exclude,signal_unknown,auto,

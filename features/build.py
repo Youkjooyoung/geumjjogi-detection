@@ -8,6 +8,7 @@
 끊긴 트랙을 이어 본 이벤트(events의 link_track_id)는 앞 트랙 경로까지 합쳐서 본다(경로상 횡단보도 전부, 기술서 11.1).
 차가 들어가지 않은 횡단보도는 세지 않는다. 점은 박스 하단 중심(픽셀), 출구 영역은 area_px(없으면 corners_px).
 보행자는 그 횡단보도의 ped_extra_px(줄무늬~연석 사이 차도)에 있어도 센다(차 진입 시각에는 쓰지 않음).
+보행자는 하단 중심이 경계 안쪽으로 박스 높이(트랙 평균) × ped_inside_box 이상 들어와야 센다(연석 끝 대기자의 박스 흔들림 제외, 기술서 11.1 12.01).
 보행자 박스는 신뢰도 ped_conf_min 이상만 쓴다(가려져 위치가 틀어진 저신뢰 박스가 경계 밖 사람을 안으로 넣지 않게, 기술서 11.20).
 같은 자리에 반복해 잡히는 서 있는 보행자 트랙은 고정 물체(기둥·입간판) 오검출로 보고 뺀다(drop_static, 기술서 11.29).
 그 프레임에 검출이 빠진 보행자 트랙은 앞뒤 행 간격이 merge_gap_s 이하이면 직선 보간한 위치로 센다
@@ -51,6 +52,12 @@ def drop_static(peds: pd.DataFrame, move_box: float, cell_px: int, min_tracks: i
     cell = pd.DataFrame({"x": g["cx"].median() // cell_px, "y": g["y2"].median() // cell_px})[still]
     crowded = cell.groupby(["x", "y"])["x"].transform("size") >= min_tracks
     return peds[~peds["track_id"].isin(cell.index[crowded])]
+
+
+def depth(poly: list, x: pd.Series, y: pd.Series) -> np.ndarray:
+    """점마다 다각형 경계까지의 거리(픽셀). 안쪽이 +, 경계는 0, 바깥은 -."""
+    p = np.array(poly, np.float32)
+    return np.array([cv2.pointPolygonTest(p, (float(a), float(b)), True) for a, b in zip(x, y)], dtype=float)
 
 
 def ped_positions_at(peds: pd.DataFrame, frame: int, max_gap: int) -> pd.DataFrame:
@@ -185,6 +192,7 @@ def build_features(events: str, tracks: str, site: str, signal: str | None = Non
     extra = s.get("ped_extra_px") or {}  # 보행자만 세는 줄무늬~연석 사이 차도 {횡단보도 이름: 다각형}
     peds = drop_static(tr[tr["cls"] == "pedestrian"], cfg["static_move_box"], cfg["static_cell_px"], cfg["static_min_tracks"])
     peds = peds[peds["conf"] >= cfg["ped_conf_min"]]
+    heights = (peds["y2"] - peds["y1"]).groupby(peds["track_id"]).mean()  # 경계 여유 폭의 자: 보행자 트랙별 평균 박스 높이
     ends = peds.groupby("track_id").tail(1)
     links = ev["link_track_id"] if "link_track_id" in ev else pd.Series(np.nan, index=ev.index)  # 컬럼 추가 전 events도 읽음
     vehicles = dict(tuple(tr[tr["track_id"].isin(ev["track_id"]) | tr["track_id"].isin(links.dropna())].groupby("track_id")))
@@ -202,9 +210,10 @@ def build_features(events: str, tracks: str, site: str, signal: str | None = Non
         lost, at, names = 0, 0, []
         for name, frame in sorted(vehicle_entries(path, polys, exit_frame).items(), key=lambda kv: kv[1]):
             pos = ped_positions_at(peds, frame, gap)
-            hit = inside(polys[name], pos["x"], pos["y"])
+            need = pos["track_id"].map(heights).to_numpy(float) * cfg["ped_inside_box"]  # 경계 여유 폭(픽셀)
+            hit = depth(polys[name], pos["x"], pos["y"]) >= need
             if name in extra:  # 줄무늬~연석 사이 차도도 그 횡단보도로 센다. 겹친 자리의 사람도 한 번만
-                hit |= inside(extra[name], pos["x"], pos["y"])
+                hit |= depth(extra[name], pos["x"], pos["y"]) >= need
             n = int(hit.sum())
             at += n
             if n:

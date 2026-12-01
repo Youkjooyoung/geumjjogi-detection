@@ -227,6 +227,25 @@ class ExtractStoplineTest(unittest.TestCase):
         self.assertTrue(extract(path(1, RIGHT_TURN), stop_line_px=[[0, 0], [0, 0]])["t_stopline_s"].isna().all())
 
 
+class ApproachExtraTest(unittest.TestCase):
+    """진입로 ROI가 가려 그 뒤(정지 구간·진입 쪽 횡단보도)에서야 잡힌 차 (기술서 11.1 '진입 영역 넓힘')."""
+    LATE = [(150, 150), (50, 250)]            # 진입로(y 0~100)를 지난 뒤에 처음 잡힘
+    ZONE = [[100, 120], [200, 120], [200, 180], [100, 180]]
+
+    def test_track_first_seen_past_approach(self):
+        self.assertTrue(extract(path(1, self.LATE)).empty)
+        self.assertEqual(len(extract(path(1, self.LATE), stop_zone_px=self.ZONE)), 1)
+        self.assertEqual(len(extract(path(1, self.LATE), other_crosswalks_px={"near": self.ZONE})), 1)
+
+    def test_other_crosswalk_names_and_reverse_do_not_count(self):
+        self.assertTrue(extract(path(1, self.LATE), other_crosswalks_px={"diag": self.ZONE}).empty)
+        self.assertTrue(extract(path(1, self.LATE[::-1]), stop_zone_px=self.ZONE).empty)   # 출구 → 정지 구간(역방향)
+
+    def test_linked_event_keeps_front_track(self):
+        out = extract(broken(), stop_zone_px=[[100, 100], [200, 100], [200, 180], [100, 180]])   # 뒤 트랙이 정지 구간도 지남
+        self.assertEqual(list(out["link_track_id"]), [1])
+
+
 class ExtractEventsTest(unittest.TestCase):
     def test_csv_schema_and_ids(self):
         with tempfile.TemporaryDirectory() as d:

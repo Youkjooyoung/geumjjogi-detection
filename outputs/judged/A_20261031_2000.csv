@@ -9,7 +9,7 @@ A_20261031_2000,7,1089,vehicle,car,139.008,135.974,,4.435,0,0,,,,,A,2026-10-31 2
 A_20261031_2000,8,1159,vehicle,car,148.242,144.975,,5.377,0,0,,,,,A,2026-10-31 20:02:28,20–21시,차,yield,,exclude,signal_unknown,auto,
 A_20261031_2000,9,1230,vehicle,car,157.309,154.842,,6.173,0,0,,,,,A,2026-10-31 20:02:37,20–21시,차,yield,,exclude,signal_unknown,auto,
 A_20261031_2000,10,1500,vehicle,bus,193.111,188.444,,3.845,0,0,,,,,A,2026-10-31 20:03:13,20–21시,버스,yield,,exclude,signal_unknown,auto,
-A_20261031_2000,11,1742,motorcycle,motorcycle,217.079,214.779,,7.649,0,7,exit,,,,A,2026-10-31 20:03:37,20–21시,오토바이,no_yield,,exclude,signal_unknown,auto,
+A_20261031_2000,11,1742,motorcycle,motorcycle,217.079,214.779,,7.649,0,6,exit,,,,A,2026-10-31 20:03:37,20–21시,오토바이,no_yield,,exclude,signal_unknown,auto,
 A_20261031_2000,12,2036,vehicle,car,258.348,232.413,,4.325,0,0,,,,,A,2026-10-31 20:04:18,20–21시,차,yield,,exclude,signal_unknown,auto,
 A_20261031_2000,13,2065,vehicle,car,261.682,258.415,,5.273,0,0,,,,,A,2026-10-31 20:04:21,20–21시,차,yield,,exclude,signal_unknown,auto,
 A_20261031_2000,14,2148,vehicle,car,268.549,264.549,,3.92,0,0,,,,,A,2026-10-31 20:04:28,20–21시,차,yield,,exclude,signal_unknown,auto,

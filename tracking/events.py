@@ -1,5 +1,5 @@
 """궤적에서 우회전 이벤트를 ROI 규칙(우회전 진입로 ROI를 지난 트랙이 출구 횡단보도에 진입)으로 뽑는다.
-출구 ROI는 쓰지 않는다(기술서 11.1).
+출구 ROI는 쓰지 않는다(기술서 11.1). 정지 구간·진입 쪽 횡단보도를 지난 것도 진입로를 지난 것으로 본다(approach_extra).
 
 트랙마다 진입로 ROI에 처음 들어온 뒤 출구 횡단보도 영역에 처음 들어온 순간이 t_enter_s다(트랙당 최대 1건).
 점은 박스 하단 중심(픽셀). ROI가 픽셀 다각형이라 미터로 바꾸지 않고 픽셀에서 본다.
@@ -76,10 +76,17 @@ def link_broken(v: pd.DataFrame, in_a: np.ndarray, in_e: np.ndarray, events: pd.
                         index=pd.Index(list(linked), name="track_id"))
 
 
+def approach_extra(site: dict) -> list:
+    """진입로 ROI와 같이 보는 영역: 정지 구간, 진입 쪽 횡단보도(near). 없는 것은 뺀다.
+    옆 차로 버스에 진입로 ROI가 가려 그 앞에서야 잡힌 우회전 차를 뽑기 위해서다(기술서 11.1 "진입 영역 넓힘")."""
+    return [p for p in (site.get("stop_zone_px"), (site.get("other_crosswalks_px") or {}).get("near")) if p]
+
+
 def find_events(df: pd.DataFrame, approach: list, exit_poly: list,
-                link_gap_s: float = 0.0, link_dist_box: float = 0.0, size_min: float = 0.0) -> pd.DataFrame:
+                link_gap_s: float = 0.0, link_dist_box: float = 0.0, size_min: float = 0.0, extra: list = ()) -> pd.DataFrame:
     """차량·오토바이 트랙마다 진입로 ROI 첫 프레임 이후(같은 프레임 포함) 출구 영역 첫 프레임을 찾는다.
     출구를 먼저 지나고 진입로에 들어간 트랙(역방향)은 이벤트가 아니다. link_gap_s > 0이면 끊긴 트랙도 잇는다(link_broken).
+    그래도 안 뽑힌 트랙은 extra 영역을 진입로 대신 써서 같은 방법으로 찾는다.
     t_enter_s 순으로 돌려준다."""
     v = df[df["cls"].isin(VEHICLES)]
     x, y = (v["x1"] + v["x2"]) / 2, v["y2"]
@@ -91,6 +98,10 @@ def find_events(df: pd.DataFrame, approach: list, exit_poly: list,
         linked = link_broken(v, in_a, in_e, out.index, link_gap_s, link_dist_box, size_min)
         cls = v.groupby("track_id")["cls"].first()
         out = pd.concat([out, linked.assign(cls=linked.index.map(cls))])
+    for p in extra:  # 위에서 못 뽑은 트랙만 더한다(끊긴 트랙 이어 보기가 먼저: 앞 트랙 경로를 잃지 않게)
+        first_x = v[inside(p, x, y)].groupby("track_id")["frame"].min()
+        late = v[in_e & (v["frame"] >= v["track_id"].map(first_x)) & ~v["track_id"].isin(out.index)]
+        out = pd.concat([out, late.groupby("track_id").agg(cls=("cls", "first"), t_enter_s=("t_s", "min"))])
     out["link_track_id"] = out.get("link_track_id", pd.Series(dtype="Int64")).astype("Int64")  # 이어 보지 않은 이벤트는 비움
     mode = v.groupby("track_id")["coco_cls"].agg(lambda s: s.mode().iloc[0])  # 트랙 전체 최빈값
     out["coco_cls"] = out.index.map(mode)  # Series를 바로 넣으면 out이 비었을 때 mode의 행이 새로 생긴다
@@ -161,7 +172,7 @@ def extract_events(tracks: str, site: str, config: str = "configs/detect.yaml", 
     with open(config, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     df = pd.read_csv(tracks)
-    found = find_events(df, s["approach_roi_px"], exit_area(s), cfg["link_gap_s"], cfg["link_dist_box"], cfg["merge_size_min"])
+    found = find_events(df, s["approach_roi_px"], exit_area(s), cfg["link_gap_s"], cfg["link_dist_box"], cfg["merge_size_min"], approach_extra(s))
     ev = drop_contained(df, found, cfg["dedup_gap_s"], cfg["dedup_contain_min"], cfg["dedup_frames_min"])
     line = s.get("stop_line_px")
     stop = stopline_times(df, ev, line, np.mean(exit_area(s), axis=0)) if line and np.any(line) else np.nan  # 정지선을 안 찍었으면 비움

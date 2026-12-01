@@ -23,7 +23,7 @@ SITE = {"crosswalk": {"corners_px": EXIT, "area_px": [], "width_m": 10.0, "lengt
         "stop_min_duration_s": 1.0, "stop_move_min_px": 5, "stop_move_ratio": 0.1, "stop_strict_margin_ratio": 0.2}
 SIGNAL = pd.DataFrame({"video": "A_20261031_0800", "t_start_s": [0.0, 1.0, 5.0], "t_end_s": [1.0, 5.0, 6.0],
                        "state": ["not_red", "red", "unknown"]})
-CONFIG = {"merge_gap_s": 2.0, "speed_window_s": 0.5, "ped_conf_min": 0.25,
+CONFIG = {"merge_gap_s": 2.0, "speed_window_s": 0.5, "ped_conf_min": 0.25, "ped_inside_box": 0.1,
           "static_move_box": 1.0, "static_cell_px": 16, "static_min_tracks": 5}
 H = compute_homography(EXIT, 10.0, 10.0)
 
@@ -95,6 +95,16 @@ class PedConfTest(unittest.TestCase):
     def test_short_occlusion_inside_crosswalk_is_interpolated(self):
         conf = [0.11 if 23 <= f <= 27 else 0.9 for f in range(61)]
         self.assertEqual(run(track(124, "pedestrian", range(61), (50, 80), conf=conf))["peds_at_entry"], 1)
+
+
+class PedInsideMarginTest(unittest.TestCase):
+    """ped_inside_box: 경계(y 100) 안쪽으로 박스 높이(30 px) × 0.1 = 3 px 이상 들어온 보행자만 센다(기술서 11.1 12.01)."""
+
+    def test_ped_just_inside_edge_is_not_counted(self):
+        self.assertEqual(run(track(131, "pedestrian", range(61), (50, 98)))["peds_at_entry"], 0)
+
+    def test_ped_past_margin_is_counted(self):
+        self.assertEqual(run(track(132, "pedestrian", range(61), (50, 96)))["peds_at_entry"], 1)
 
 
 class StaticSpotTest(unittest.TestCase):
